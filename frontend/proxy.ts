@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appCookiePrefix, appPath } from '@/lib/appPath';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
@@ -29,11 +30,11 @@ const withPathname = (request: NextRequest): NextResponse => {
 
 function guardPage(request: NextRequest): NextResponse {
 	const { pathname, search } = request.nextUrl;
-	const hasSession = getSessionCookie(request) != null;
+	const hasSession = getSessionCookie(request, { cookiePrefix: appCookiePrefix }) != null;
 	const isPublic = isPublicPath(pathname);
 
 	if (!hasSession && !isPublic) {
-		const loginUrl = new URL('/login', request.url);
+		const loginUrl = new URL(appPath('/login'), process.env.APP_URL || request.url);
 		loginUrl.searchParams.set('next', `${pathname}${search}`);
 		return NextResponse.redirect(loginUrl);
 	}

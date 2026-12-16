@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
 import type { Conversation, ChatMessage } from '@/types/chat';
 
 export type ConversationSummary = {
@@ -23,8 +24,8 @@ export type ConversationDetail = ConversationSummary & {
 	}>;
 };
 
-async function json<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
-	const res = await fetch(input, init);
+async function json<T>(input: string, init?: RequestInit): Promise<T> {
+	const res = await fetch(appPath(input), init);
 	if (!res.ok) throw new Error(`API ${res.status}: ${res.statusText}`);
 	return res.json() as Promise<T>;
 }
@@ -48,7 +49,7 @@ export const conversationsApi = {
 			body: JSON.stringify({ title }),
 		}),
 
-	delete: (id: string) => fetch(`/api/conversations/${id}`, { method: 'DELETE' }),
+	delete: (id: string) => fetch(appPath(`/api/conversations/${id}`), { method: 'DELETE' }),
 
 	addMessage: (
 		conversationId: string,

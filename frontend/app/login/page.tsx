@@ -14,6 +14,7 @@ import { authApi, type SsoProvider } from '@/api/auth';
 import { useSession } from '@/auth/auth-client';
 import { resumeAuthorizeFromApp } from '@/auth/oauth-loopback';
 import { SkeletonVariant } from '@/enums/skeleton';
+import { internalPath } from '@/lib/appPath';
 
 const inputClass =
 	'w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-body outline-none transition-colors placeholder:text-secondary focus:border-[#76b900] focus:ring-2 focus:ring-[#76b900]/30 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300';
@@ -43,10 +44,23 @@ const resumeAuthorize = (params: URLSearchParams): string | null =>
 		? `${AUTHORIZE_PATH}?${params.toString()}`
 		: null;
 
+const internalDestination = (destination: string | null): string | null => {
+	if (
+		!destination?.startsWith('/') ||
+		destination.startsWith('//') ||
+		/[\s\\]/.test(destination)
+	) {
+		return null;
+	}
+	const url = new URL(destination, 'https://auto-ontology.invalid');
+	const pathname = internalPath(url.pathname);
+	return pathname.startsWith('//') ? null : `${pathname}${url.search}${url.hash}`;
+};
+
 const LoginForm = () => {
 	const router = useRouter();
 	const params = useSearchParams();
-	const next = params.get('next') || resumeAuthorize(params) || '/chat';
+	const next = internalDestination(params.get('next')) ?? resumeAuthorize(params) ?? '/chat';
 
 	// The authorize endpoint is a route handler, not a page. Resume it with a
 	// same-origin fetch so a loopback redirect_uri stays on Auto Ontology's thank-you
@@ -108,8 +122,10 @@ const LoginForm = () => {
 		router.refresh();
 	};
 
-	const handleSso = (providerId: string) => {
-		authApi.signInWithProvider(providerId, next);
+	const handleSso = async (provider: SsoProvider) => {
+		setError(null);
+		const result = await authApi.signInWithProvider(provider, next);
+		if (result.error) setError('Unable to start single sign-on.');
 	};
 
 	// The password "backdoor" — reachable via /login?password (or the link
@@ -128,15 +144,21 @@ const LoginForm = () => {
 	if (ssoEnabled && !passwordMode) {
 		return (
 			<div className="flex w-full max-w-sm flex-col gap-4">
+				{(error || params.has('ssoError')) && (
+					<p role="alert" className="text-sm text-red-600">
+						{error ??
+							'Single sign-on failed. Check that your AVA account has pilot access.'}
+					</p>
+				)}
 				{providers.map((provider) => (
 					<Button
 						theme={ButtonTheme.Primary}
 						size={Size.REGULAR}
 						key={provider.provider_id}
 						type="button"
-						onClick={() => handleSso(provider.provider_id)}
+						onClick={() => handleSso(provider)}
 					>
-						Sign In with SSO
+						{provider.managed ? 'Sign In with AVA' : 'Sign In with SSO'}
 					</Button>
 				))}
 				<Button

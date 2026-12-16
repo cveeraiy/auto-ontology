@@ -2,9 +2,15 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
 import { authClient } from '@/auth/auth-client';
 
-export type SsoProvider = { provider_id: string; issuer: string; domain: string };
+export type SsoProvider = {
+	provider_id: string;
+	issuer: string;
+	domain: string;
+	managed?: boolean;
+};
 
 /**
  * `GET /api/sso-discovery`, which relays the OpenID Connect Discovery document
@@ -33,7 +39,7 @@ type RegisterInput = {
 export const authApi = {
 	/** Public list of configured providers (no secrets). */
 	listProviders: async (): Promise<SsoProvider[]> => {
-		const res = await fetch('/api/sso-providers').catch(() => null);
+		const res = await fetch(appPath('/api/sso-providers')).catch(() => null);
 		const data = res ? await res.json().catch(() => null) : null;
 		return data?.providers ?? [];
 	},
@@ -44,9 +50,9 @@ export const authApi = {
 	 * needed for public IdPs). Returns `{ discovery }` or `{ error }`.
 	 */
 	discover: async (issuer: string): Promise<DiscoverResult> => {
-		const res = await fetch(`/api/sso-discovery?issuer=${encodeURIComponent(issuer)}`).catch(
-			() => null,
-		);
+		const res = await fetch(
+			appPath(`/api/sso-discovery?issuer=${encodeURIComponent(issuer)}`),
+		).catch(() => null);
 		const body = res ? await res.json().catch(() => null) : null;
 		if (!res || !res.ok || !body) {
 			return {
@@ -84,6 +90,15 @@ export const authApi = {
 		authClient.signIn.email({ email, password }),
 
 	/** Start the OIDC sign-in redirect for a registered provider. */
-	signInWithProvider: (providerId: string, callbackURL: string) =>
-		authClient.signIn.sso({ providerId, callbackURL }),
+	signInWithProvider: (provider: SsoProvider, callbackURL: string) => {
+		const options = { providerId: provider.provider_id, callbackURL: appPath(callbackURL) };
+		if (provider.managed) {
+			return authClient.signIn.social({
+				provider: options.providerId,
+				callbackURL: options.callbackURL,
+				errorCallbackURL: appPath('/login?ssoError'),
+			});
+		}
+		return authClient.signIn.sso(options);
+	},
 };

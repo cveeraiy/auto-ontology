@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import Image from 'next/image';
 
 type ExplorationLoaderProps = {
@@ -19,7 +20,7 @@ export const ExplorationLoader = ({ overlay = false }: ExplorationLoaderProps) =
 		aria-label="Loading exploration"
 	>
 		<Image
-			src="/exploration-loader.svg"
+			src={appPath('/exploration-loader.svg')}
 			alt=""
 			width={720}
 			height={430}

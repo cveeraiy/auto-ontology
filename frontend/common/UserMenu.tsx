@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut, useSession } from '@/auth/auth-client';
@@ -39,7 +40,7 @@ export const UserMenu = ({ version }: { version?: string }) => {
 		await signOut();
 		// Hard navigation so the root layout re-runs server-side without a
 		// session and drops the app shell (NavRail / top bar).
-		window.location.href = '/login';
+		window.location.href = appPath('/login');
 	};
 
 	return (
