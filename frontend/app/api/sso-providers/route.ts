@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server';
 import { getPrisma } from '@/lib/prisma';
 import { withPublic } from '@/auth/with-auth';
+import { avaSsoConfig } from '@/auth/ava-sso';
 
 /**
  * Public list of registered SSO providers, carrying no secrets.
@@ -21,6 +22,16 @@ export const GET = withPublic(async () => {
 		provider_id: providerId,
 		issuer,
 		domain,
+		managed: false,
 	}));
+	const avaSso = avaSsoConfig();
+	if (avaSso) {
+		providers.unshift({
+			provider_id: avaSso.providerId,
+			issuer: avaSso.issuer,
+			domain: '',
+			managed: true,
+		});
+	}
 	return NextResponse.json({ providers });
 });

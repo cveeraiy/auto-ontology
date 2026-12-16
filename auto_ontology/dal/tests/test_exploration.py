@@ -259,6 +259,26 @@ def test_a_sql_only_pair_is_not_flagged_as_a_foreign_key(graph) -> None:
     assert edges[key]["foreign_keys"] == []
 
 
+def test_a_modeled_join_links_tables_in_both_directions(world) -> None:
+    source = world.table("orders")
+    target = world.table("customers")
+    _link(s.table__join, source_table_id=source, target_table_id=target)
+
+    payload = e.fetch_data_exploration_graph(database_id=world.database)
+    edges = _mine(payload["links"], world)
+    assert len(edges) == 1
+    assert edges[0]["relationship_types"] == ["JOIN"]
+    assert edges[0]["queries"] == []
+    assert edges[0]["via_foreign_key"] is False
+
+    nodes = {node["id"]: node for node in payload["nodes"]}
+    for table, other in ((source, target), (target, source)):
+        assert nodes[table]["relationship_count"] == 1
+        related = e.fetch_exploration_related_nodes(table, "data")
+        assert related["total"] == 1
+        assert {node["id"] for node in related["nodes"]} == {other}
+
+
 def test_a_blank_statement_makes_no_edge(world) -> None:
     """Otherwise the same pair is connected in one view and not another."""
     world.table("alpha")

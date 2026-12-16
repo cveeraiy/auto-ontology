@@ -2,9 +2,11 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appCookiePrefix, appPath } from '@/lib/appPath';
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { admin } from 'better-auth/plugins/admin';
+import { genericOAuth } from 'better-auth/plugins/generic-oauth';
 import { nextCookies } from 'better-auth/next-js';
 import { APIError, createAuthMiddleware, getAuthoritativeSessionFromCtx } from 'better-auth/api';
 import { sso } from '@better-auth/sso';
@@ -14,6 +16,7 @@ import { getPrisma } from '@/lib/prisma';
 import { ac, roles } from '@/auth/auth-access';
 import { isExactAdmin, removesLastExactAdmin, storedRole } from '@/auth/exact-admin';
 import { Role } from '@/enums/auth';
+import { avaSsoConfig } from '@/auth/ava-sso';
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -40,6 +43,7 @@ const isHttpRedirectUri = (value: unknown): value is string => {
 };
 
 const prisma = getPrisma();
+const avaSso = avaSsoConfig();
 
 /** Other accounts whose role is exactly `admin`, matching `is_admin`. */
 const otherExactAdminCount = (userId: string): Promise<number> =>
@@ -60,13 +64,16 @@ const mcpResource = (): string => {
 };
 
 /** True once at least one SSO provider has been registered. */
-export const isSsoConfigured = async (): Promise<boolean> => (await prisma.ssoProvider.count()) > 0;
+export const isSsoConfigured = async (): Promise<boolean> =>
+	Boolean(avaSso) || (await prisma.ssoProvider.count()) > 0;
 
 export const auth = betterAuth({
 	// Project-scoped env var names, wired explicitly so they aren't tied to
 	// Better Auth's BETTER_AUTH_* defaults.
 	secret: process.env.AUTH_SECRET ?? (isBuildPhase ? 'next-build-time-placeholder' : undefined),
 	baseURL: process.env.APP_URL,
+	basePath: appPath('/api/auth'),
+	advanced: appCookiePrefix ? { cookiePrefix: appCookiePrefix } : undefined,
 	// Cursor's desktop callback is a custom-scheme URI. Without this, the
 	// authorize/consent hop can fail origin checks after DCR succeeds.
 	trustedOrigins: [
@@ -194,6 +201,7 @@ export const auth = betterAuth({
 		// Better Auth's baseURL already includes `/api/auth`, so this becomes
 		// APP_URL/api/auth/sso/callback — the URI the README tells the IdP to register.
 		sso({ redirectURI: '/sso/callback' }),
+		genericOAuth({ config: avaSso ? [avaSso] : [] }),
 		// Machine-to-machine credentials: long-lived API tokens users mint for
 		// scripts. The plugin owns hashing (SHA-256), expiry, and revocation; we
 		// only pin the ergonomics. Tokens are verified explicitly in
@@ -227,8 +235,8 @@ export const auth = betterAuth({
 		// `loginPage` is where an unauthenticated authorize request is sent; from
 		// there the existing SSO flow takes over, so human login is unchanged.
 		mcp({
-			loginPage: '/login',
-			consentPage: '/oauth/consent',
+			loginPage: appPath('/login'),
+			consentPage: appPath('/oauth/consent'),
 			resource: mcpResource(),
 			// UserInfo requires `openid`. Advertise it so MCP clients that copy
 			// `scopes_supported` from authorization-server metadata include it.

@@ -13,6 +13,7 @@
 // authorization boundary, so the backend's own `zone_ids` default (unscoped)
 // is what every proxied call gets.
 
+import { internalPath } from '@/lib/appPath';
 import { buildInternalIdentityHeaders } from '@/lib/internalIdentity';
 
 const PYTHON_API_URL = process.env.PYTHON_API_URL ?? 'http://127.0.0.1:3001';
@@ -46,7 +47,7 @@ export async function proxyToBackend(
 	{ userId }: { userId?: string } = {},
 ): Promise<Response> {
 	const incoming = new URL(req.url);
-	const target = `${PYTHON_API_URL}${incoming.pathname}${incoming.search}`;
+	const target = `${PYTHON_API_URL}${internalPath(incoming.pathname)}${incoming.search}`;
 
 	const headers: Record<string, string> = { Accept: 'application/json' };
 	const contentType = req.headers.get('content-type');

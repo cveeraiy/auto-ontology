@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
 import axios, { AxiosError, AxiosResponse } from 'axios';
 import { ApiError, PageParams, ResponseWithError } from './types';
 
@@ -22,7 +23,9 @@ export const pageQuery = ({ skip, limit }: PageParams = {}): QueryParams => ({
 const isServer = typeof window === 'undefined';
 
 const api = axios.create({
-	baseURL: isServer ? `${process.env.PYTHON_API_URL ?? 'http://127.0.0.1:3001'}/api` : '/api',
+	baseURL: isServer
+		? `${process.env.PYTHON_API_URL ?? 'http://127.0.0.1:3001'}/api`
+		: appPath('/api'),
 	headers: {
 		'Content-Type': 'application/json',
 	},

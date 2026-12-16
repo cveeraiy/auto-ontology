@@ -85,7 +85,7 @@ def _with_stored_secrets(
 def _ingest_scope(connection: dict[str, Any]) -> list[str]:
     """Everything that decides *what* ingestion pulls in.
 
-    The schema allowlist plus the table allow/deny regexes. All three change
+    The schema allowlist plus the table allow/deny regexes. These change
     which relations land in the catalog, so an edit to any of them has to
     re-ingest — otherwise a newly excluded table stays in the catalog and
     retrieval keeps offering it, which is exactly what the operator used the
@@ -269,6 +269,7 @@ def update_connection(
         },
         stored,
     )
+    from_connection(updated)
 
     if is_vault_configured():
         write_secret(database_name, updated)
