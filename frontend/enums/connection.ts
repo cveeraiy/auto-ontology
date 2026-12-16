@@ -55,6 +55,7 @@ export type ConnectionFieldKey =
 	| 'datasets'
 	| 'location'
 	| 'table_allow_regex'
+	| 'table_allow_qualified_regex'
 	| 'table_deny_regex';
 
 export type ConnectionFieldOption = {
@@ -344,6 +345,13 @@ export const COMMON_CONNECTION_FIELDS: ConnectionField[] = [
 		placeholder: 'Leave Empty to Ingest Every Table',
 		optional: true,
 		hint: 'Ingest only tables whose name matches. Unanchored and case-sensitive, so "fact_" matches "fact_sales"; anchor with ^ and $ for an exact name.',
+	},
+	{
+		key: 'table_allow_qualified_regex',
+		label: 'Schema-qualified Table Allowlist (Regex)',
+		placeholder: '^sales\\.orders$',
+		optional: true,
+		hint: 'Match schema.table to select an exact schema and table. When both allowlists are set, a table must match both.',
 	},
 	{
 		key: 'table_deny_regex',
