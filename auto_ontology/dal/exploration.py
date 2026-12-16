@@ -147,13 +147,23 @@ def _fk_column_pairs(table_filter=None):
     return statement
 
 
+def _modeled_join_pairs(table_filter: list[str] | None):
+    joins = s.table__join
+    source, target = joins.c.source_table_id, joins.c.target_table_id
+    statement = select(source.label("source"), target.label("target")).where(
+        source != target
+    )
+    if table_filter is not None:
+        statement = statement.where(source.in_(table_filter), target.in_(table_filter))
+    return statement
+
+
 def _related_tables(node_id: str, table_filter: list[str] | None):
     """Every table related to *node_id*, as a set of ids.
 
     **The single definition of a data-layer relationship**, read by both the
     graph's degree count and the related-nodes page. A shared statement with
-    text, or a foreign key in *either* direction — the two FK legs are separate
-    because a foreign key is stored one way round and relatedness is not.
+    text, a foreign key, or a modeled join connects two tables in either direction.
     """
     sql_pairs, source, target = _shared_sql_pairs(table_filter)
     shared = (
@@ -173,7 +183,13 @@ def _related_tables(node_id: str, table_filter: list[str] | None):
         .where(fk_pairs.c.target == node_id, fk_pairs.c.source != node_id)
         .distinct()
     )
-    return shared.union(outgoing, incoming)
+    joins = _modeled_join_pairs(table_filter).subquery()
+    return shared.union(
+        outgoing,
+        incoming,
+        select(joins.c.target).where(joins.c.source == node_id),
+        select(joins.c.source).where(joins.c.target == node_id),
+    )
 
 
 def _table_catalog_join():
@@ -419,6 +435,22 @@ def fetch_data_exploration_edges(
                 edge["relationship_types"].append(Edges.FOREIGN_KEY)
         if detail not in edge["foreign_keys"]:
             edge["foreign_keys"].append(detail)
+
+    for row in store().query_read(_modeled_join_pairs(table_filter)):
+        key = tuple(sorted((row["source"], row["target"])))
+        edge = edges.setdefault(
+            key,
+            {
+                "source": key[0],
+                "target": key[1],
+                "queries": [],
+                "via_foreign_key": False,
+                "foreign_keys": [],
+                "relationship_types": [],
+            },
+        )
+        if Edges.JOIN not in edge["relationship_types"]:
+            edge["relationship_types"].append(Edges.JOIN)
 
     return sorted(edges.values(), key=lambda edge: (edge["source"], edge["target"]))
 
@@ -967,7 +999,14 @@ def _fetch_table_relationship_counts(
     )
 
     neighbours: dict[str, set[str]] = {}
-    for row in store().query_read(shared.union(outgoing, incoming)):
+    joins = _modeled_join_pairs(zone_table_ids).subquery()
+    pairs = shared.union(
+        outgoing,
+        incoming,
+        select(joins.c.source, joins.c.target).where(joins.c.source.in_(table_ids)),
+        select(joins.c.target, joins.c.source).where(joins.c.target.in_(table_ids)),
+    )
+    for row in store().query_read(pairs):
         neighbours.setdefault(row["id"], set()).add(row["other_id"])
     return {table_id: len(others) for table_id, others in neighbours.items()}
 
