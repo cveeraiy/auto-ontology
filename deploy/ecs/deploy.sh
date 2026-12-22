@@ -34,9 +34,9 @@ build_image() {
   shift 3
   local tag="$repository:$component-$SOURCE_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
   docker buildx build --platform linux/amd64 --push --provenance=false --sbom=false \
-    --metadata-file "$work_dir/$component.json" --tag "$tag" --file "$dockerfile" "$@" "$context" >&2
+    --metadata-file "$work_dir/$component.json" --tag "$tag" --file "$dockerfile" "$@" "$context" >&2 || return
   local digest
-  digest=$(jq -er '.["containerimage.digest"] | select(test("^sha256:[0-9a-f]{64}$"))' "$work_dir/$component.json")
+  digest=$(jq -er '.["containerimage.digest"] | select(test("^sha256:[0-9a-f]{64}$"))' "$work_dir/$component.json") || return
   printf '%s@%s\n' "$repository" "$digest"
 }
 
