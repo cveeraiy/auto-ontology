@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
 import Image from 'next/image';
 
 type NoResultsProps = {
@@ -23,7 +24,7 @@ export const NoResults = ({
 		className={`flex w-full flex-col items-center justify-center gap-4 pb-16 text-center ${className}`}
 	>
 		<Image
-			src="/empty-state/no-results-light.svg"
+			src={appPath('/empty-state/no-results-light.svg')}
 			alt=""
 			width={359}
 			height={166}
@@ -31,7 +32,7 @@ export const NoResults = ({
 			className="block dark:hidden"
 		/>
 		<Image
-			src="/empty-state/no-results-dark.svg"
+			src={appPath('/empty-state/no-results-dark.svg')}
 			alt=""
 			width={359}
 			height={166}

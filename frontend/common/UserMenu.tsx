@@ -27,18 +27,11 @@ const MODE_OPTIONS: { value: ThemeMode; label: string }[] = [
  * The design ships these as single-color SVGs; painting them as a mask lets
  * one file take the row's text color in both schemes and on hover.
  */
-const ICON_MASKS: Record<MenuIconName, string> = {
-	user: 'mask-[url(/user-menu/user.svg)]',
-	'api-tokens': 'mask-[url(/user-menu/api-tokens.svg)]',
-	theme: 'mask-[url(/user-menu/theme.svg)]',
-	'sign-out': 'mask-[url(/user-menu/sign-out.svg)]',
-	chevron: 'mask-[url(/user-menu/chevron.svg)]',
-};
-
 const MenuIcon = ({ name }: { name: MenuIconName }) => (
 	<span
 		aria-hidden="true"
-		className={`block size-6 shrink-0 bg-current mask-contain mask-no-repeat ${ICON_MASKS[name]}`}
+		className="block size-6 shrink-0 bg-current mask-contain mask-no-repeat"
+		style={{ maskImage: `url(${appPath(`/user-menu/${name}.svg`)})` }}
 	/>
 );
 

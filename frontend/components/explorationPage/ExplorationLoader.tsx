@@ -29,7 +29,7 @@ export const ExplorationLoader = ({ overlay = false }: ExplorationLoaderProps) =
 			className="h-auto w-full max-w-[720px] dark:hidden"
 		/>
 		<Image
-			src="/exploration-loader-dark.svg"
+			src={appPath('/exploration-loader-dark.svg')}
 			alt=""
 			width={720}
 			height={430}

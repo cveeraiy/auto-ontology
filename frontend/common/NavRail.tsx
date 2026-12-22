@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Icon, IconName } from '@/common/icons';
@@ -56,21 +57,12 @@ type Theme = 'light' | 'dark';
 
 // The default glyphs are drawn in the text color, so they double as masks: the hover and
 // selected states paint them with the accent (`bg-action`) on an accent tile, which the
-// design's baked-in lime files could not follow. Tailwind needs each URL written out whole.
-const GLYPH_MASK: Record<DesignIconName, string> = {
-	chat: '[mask-image:url(/nav/chat-default.svg)]',
-	discovery: '[mask-image:url(/nav/discovery-default.svg)]',
-	glossary: '[mask-image:url(/nav/glossary-default.svg)]',
-	observability: '[mask-image:url(/nav/observability-default.svg)]',
-	exploration: '[mask-image:url(/nav/exploration-default.svg)]',
-	data: '[mask-image:url(/nav/data-default.svg)]',
-	settings: '[mask-image:url(/nav/settings-default.svg)]',
-};
-
+// design's baked-in lime files could not follow.
 const Glyph = ({ name }: { name: DesignIconName }) => (
 	<span
 		aria-hidden
-		className={`${TILE} bg-action-text [mask-position:center] [mask-repeat:no-repeat] [mask-size:36px_36px] ${GLYPH_MASK[name]}`}
+		className={`${TILE} bg-action-text [mask-position:center] [mask-repeat:no-repeat] [mask-size:36px_36px]`}
+		style={{ maskImage: `url(${appPath(`/nav/${name}-default.svg`)})` }}
 	/>
 );
 
@@ -101,7 +93,7 @@ const IconStates = ({
 	return (
 		<>
 			<img
-				src={`${dir}/${name}-default.svg`}
+				src={appPath(`${dir}/${name}-default.svg`)}
 				alt=""
 				width={36}
 				height={36}

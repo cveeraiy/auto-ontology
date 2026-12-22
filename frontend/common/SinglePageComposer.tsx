@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { TextInput, Textarea } from '@/common/Input';
 import {
 	forwardRef,
@@ -511,7 +512,7 @@ const DescriptionSuggestion = ({
 						{/* Plain <img>: a static, fixed-size design icon that needs no optimization. */}
 						{/* eslint-disable-next-line @next/next/no-img-element */}
 						<img
-							src="/header/nvidia-eye.svg"
+							src={appPath('/header/nvidia-eye.svg')}
 							alt=""
 							aria-hidden
 							width={24}
@@ -1018,7 +1019,7 @@ function renderComposerSection(
 									{/* Plain <img>s: static, fixed-size design illustrations. */}
 									{/* eslint-disable-next-line @next/next/no-img-element */}
 									<img
-										src="/empty-state/description-light.svg"
+										src={appPath('/empty-state/description-light.svg')}
 										alt=""
 										aria-hidden
 										width={40}
@@ -1027,7 +1028,7 @@ function renderComposerSection(
 									/>
 									{/* eslint-disable-next-line @next/next/no-img-element */}
 									<img
-										src="/empty-state/description-dark.svg"
+										src={appPath('/empty-state/description-dark.svg')}
 										alt=""
 										aria-hidden
 										width={40}

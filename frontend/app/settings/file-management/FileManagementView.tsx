@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { UserAvatar } from '@/common/UserAvatar';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -304,7 +305,7 @@ export const FileManagementView = () => {
 					className="flex w-full flex-1 flex-col items-center justify-center gap-4 text-center"
 				>
 					<Image
-						src="/empty-state/files-light.svg"
+						src={appPath('/empty-state/files-light.svg')}
 						alt=""
 						width={684}
 						height={291}
@@ -312,7 +313,7 @@ export const FileManagementView = () => {
 						className="block h-auto w-full max-w-[684px] dark:hidden"
 					/>
 					<Image
-						src="/empty-state/files-dark.svg"
+						src={appPath('/empty-state/files-dark.svg')}
 						alt=""
 						width={684}
 						height={291}
