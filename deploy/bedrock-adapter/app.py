@@ -13,7 +13,7 @@ import boto3
 from botocore.auth import SigV4Auth
 from botocore.awsrequest import AWSRequest
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -113,7 +113,16 @@ def health() -> dict[str, str]:
 
 MANTLE_REGION = "us-east-2"
 MANTLE_CHAT = f"https://bedrock-mantle.{MANTLE_REGION}.api.aws/v1/chat/completions"
+CHAT_MODEL = "nvidia.nemotron-nano-3-30b"
 session = boto3.Session()
+
+
+@app.get("/v1/models")
+def models() -> dict:
+    return {
+        "object": "list",
+        "data": [{"id": CHAT_MODEL, "object": "model", "owned_by": "aws"}],
+    }
 
 
 def open_chat(body: bytes) -> HTTPResponse | HTTPError:
@@ -144,8 +153,19 @@ def open_chat(body: bytes) -> HTTPResponse | HTTPError:
 
 
 @app.post("/v1/chat/completions")
-async def chat(request: Request) -> StreamingResponse:
-    response = await run_in_threadpool(open_chat, await request.body())
+async def chat(body: dict) -> StreamingResponse:
+    # ChatNVIDIA sends guided_json to local endpoints. Mantle accepts that
+    # field without enforcing it, so send the schema in its supported format.
+    schema = body.pop("guided_json", None)
+    if schema is not None:
+        body.setdefault(
+            "response_format",
+            {
+                "type": "json_schema",
+                "json_schema": {"name": "response", "schema": schema, "strict": True},
+            },
+        )
+    response = await run_in_threadpool(open_chat, json.dumps(body).encode("utf-8"))
 
     def chunks() -> Iterator[bytes]:
         with response:
