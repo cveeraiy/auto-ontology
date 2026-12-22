@@ -4,7 +4,10 @@
 
 def container($name): .containerDefinitions[] | select(.name == $name);
 def depends_on_migration($name):
-  .dependsOn += [{containerName: $name, condition: "SUCCESS"}];
+  .dependsOn = ((.dependsOn // []) | map(select(.containerName != $name)) +
+    [{containerName: $name, condition: "SUCCESS"}]);
+def with_gateway_secret($secret):
+  .secrets = ((.secrets // []) | map(select(.name != "AUTH_SECRET")) + [$secret]);
 def migration($name):
   {environment, secrets, logConfiguration} + {name: $name, image, essential: false};
 
@@ -20,13 +23,16 @@ del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilitie
 | (. | container("backend") | .dockerLabels."org.opencontainers.image.revision") = $sha
 | (. | container("model-import") | .image) = $backend
 | (. | container("frontend") | .image) = $frontend
-| (. | container("backend") | .dependsOn) |= map(select(.containerName != "backend-migrate"))
-| (. | container("frontend") | .dependsOn) |= map(select(.containerName != "frontend-migrate"))
-| (. | container("backend") | depends_on_migration("backend-migrate")) as $backend_with_migration
-| (. | container("frontend") | depends_on_migration("frontend-migrate")) as $frontend_with_migration
+| [container("frontend").secrets[] | select(.name == "AUTH_SECRET")] as $gateway_secrets
+| if ($gateway_secrets | length) != 1 then error("Expected one frontend AUTH_SECRET reference") else . end
 | .containerDefinitions |= map(
-    if .name == "backend" then $backend_with_migration
-    elif .name == "frontend" then $frontend_with_migration else . end)
+    if .name == "backend" or .name == "ingestion" then
+      with_gateway_secret($gateway_secrets[0]) | depends_on_migration("backend-migrate")
+    elif .name == "frontend" then depends_on_migration("frontend-migrate")
+    elif .name == "model-import" then
+      with_gateway_secret($gateway_secrets[0]) |
+      .entryPoint = ["/opt/venv/bin/python"] | .command = ["/app/ecs-model-import.py"]
+    else . end)
 | .containerDefinitions += [
     (. | container("backend") | migration("backend-migrate") | .command = ["migrate"]),
     (. | container("frontend") | migration("frontend-migrate") |
