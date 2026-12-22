@@ -10,6 +10,8 @@ export type SsoProvider = {
 	issuer: string;
 	domain: string;
 	managed?: boolean;
+	/** Only on the admin page's server fetch; the public list never carries it. */
+	client_id?: string;
 };
 
 /**
