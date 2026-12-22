@@ -42,6 +42,7 @@ build_image() {
 
 # The live PostgreSQL clients verify RDS against this AWS CA bundle.
 cat Dockerfile deploy/ecs/Dockerfile.rds > "$work_dir/Dockerfile.backend"
+printf '\nCOPY --chown=auto_ontology:auto_ontology deploy/ecs/model-import.py /app/ecs-model-import.py\n' >> "$work_dir/Dockerfile.backend"
 cat frontend/Dockerfile deploy/ecs/Dockerfile.rds > "$work_dir/Dockerfile.frontend"
 backend=$(build_image backend . "$work_dir/Dockerfile.backend")
 frontend=$(build_image frontend frontend "$work_dir/Dockerfile.frontend" \
