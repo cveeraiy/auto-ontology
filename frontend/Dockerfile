@@ -70,6 +70,8 @@ FROM base-node AS builder
 # (Next.js evaluates rewrites() during `next build`, not at server startup).
 # Defaults to the in-cluster Service name used by the helm chart.
 ARG PYTHON_API_URL=http://auto-ontology:3001
+ARG NEXT_PUBLIC_APP_BASE_PATH=
+ARG NEXT_BUILD_CPUS=
 
 ARG PNPM_VERSION
 ENV PNPM_HOME=/pnpm \
@@ -77,6 +79,8 @@ ENV PNPM_HOME=/pnpm \
     CI=1 \
     NEXT_TELEMETRY_DISABLED=1 \
     NEXT_OUTPUT=standalone \
+    NEXT_PUBLIC_APP_BASE_PATH=${NEXT_PUBLIC_APP_BASE_PATH} \
+    NEXT_BUILD_CPUS=${NEXT_BUILD_CPUS} \
     PYTHON_API_URL=${PYTHON_API_URL}
 
 RUN npm install -g --silent corepack@latest \

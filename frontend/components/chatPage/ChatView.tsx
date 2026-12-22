@@ -29,6 +29,7 @@ export const ChatView = () => {
 	const focusId = rawFocus != null && rawFocus.trim() !== '' ? rawFocus.trim() : null;
 
 	const [activeConvId, setActiveConvId] = useState<string | null>(focusId);
+	const [sendError, setSendError] = useState<string | null>(null);
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const [conversations, setConversations] = useState<Conversation[]>([]);
 	const [sidebarLoading, setSidebarLoading] = useState(true);
@@ -144,6 +145,7 @@ export const ChatView = () => {
 	}, [focusId, setMessages, resumeIfRunning, clearConversation, updateFocusInUrl]);
 
 	const handleNewChat = useCallback(async () => {
+		setSendError(null);
 		clearConversation();
 		setActiveConvId(null);
 		setSidebarOpen(false);
@@ -154,6 +156,7 @@ export const ChatView = () => {
 
 	const handleSelectConversation = useCallback(
 		async (id: string) => {
+			setSendError(null);
 			if (id === activeConvId) {
 				setSidebarOpen(false);
 				updateFocusInUrl(id);
@@ -212,6 +215,7 @@ export const ChatView = () => {
 
 	const handleSend = useCallback(
 		async (text: string): Promise<boolean> => {
+			setSendError(null);
 			let convId = activeConvId;
 			if (!convId) {
 				try {
@@ -222,7 +226,18 @@ export const ChatView = () => {
 					setActiveConvId(convId);
 					updateFocusInUrl(convId);
 					refreshConversations();
-				} catch {
+				} catch (error) {
+					const status =
+						error instanceof Error
+							? /^API ([45]\d{2}):/.exec(error.message)?.[1]
+							: undefined;
+					setSendError(
+						status === '401'
+							? 'Your session has expired. Sign in again to start a conversation.'
+							: status === '403'
+								? 'Your account does not have permission to start a conversation.'
+								: `Could not start a conversation${status ? ` (HTTP ${status})` : ''}. Please try again.`,
+					);
 					return false;
 				}
 			}
@@ -262,6 +277,14 @@ export const ChatView = () => {
 							messageListLoading={messageListLoading}
 						/>
 
+						{sendError && (
+							<p
+								role="alert"
+								className="mx-4 mb-2 text-sm text-red-700 dark:text-red-300"
+							>
+								{sendError}
+							</p>
+						)}
 						<ChatInput
 							onSend={handleSend}
 							onStop={stopGeneration}

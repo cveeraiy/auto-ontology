@@ -12,6 +12,8 @@ const password = process.env.POSTGRES_PASSWORD ?? '';
 const host = process.env.POSTGRES_HOST ?? 'localhost';
 const port = process.env.POSTGRES_PORT ?? '5432';
 const database = process.env.POSTGRES_DATABASE ?? 'auto_ontology';
+const sslMode = process.env.POSTGRES_SSL_MODE;
+const sslQuery = sslMode ? `&sslmode=${encodeURIComponent(sslMode)}` : '';
 
 export default defineConfig({
 	schema: 'prisma/schema.prisma',
@@ -25,6 +27,6 @@ export default defineConfig({
 		// `auto_ontology` schema because the role is also called `auto_ontology`.
 		// Credentials are percent-encoded so a password with `@`, `:`, `/` or a
 		// space doesn't split the URL.
-		url: `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${database}?schema=frontend`,
+		url: `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${database}?schema=frontend${sslQuery}`,
 	},
 });
