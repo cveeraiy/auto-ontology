@@ -25,6 +25,20 @@ if jq -e --arg sha "$SOURCE_SHA" 'any(.containerDefinitions[]; .name == "backend
   exit 0
 fi
 
+if [[ "$ALLOW_SCHEMA_CHANGES" != true ]]; then
+  # A schema upgrade can make the previous image fail its readiness check.
+  deployed_sha=$(jq -er '.containerDefinitions[] | select(.name == "backend") |
+    .dockerLabels."org.opencontainers.image.revision" | select(test("^[0-9a-f]{40}$"))' "$work_dir/current.json") || {
+    echo 'The active ECS revision has no source SHA. Review its database schema before dispatching a deployment.' >&2
+    exit 1
+  }
+  git fetch --no-tags --depth=1 origin "$deployed_sha"
+  if ! git diff --quiet "$deployed_sha" "$SOURCE_SHA" -- alembic/versions frontend/prisma/schema.prisma frontend/prisma/migrations; then
+    echo 'Database schema changed. Run the deployment from main with allow_schema_changes during a maintenance window.' >&2
+    exit 1
+  fi
+fi
+
 registry="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.$AWS_REGION.amazonaws.com"
 repository="$registry/$ECR_REPOSITORY"
 aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
@@ -57,8 +71,11 @@ if [[ "$SOURCE_SHA" != "$main_sha" ]]; then
 fi
 
 # Clone the active revision so its networking, environment and secret references carry forward.
-previous=$(service_state | jq -er '.services[0] | select(.deploymentConfiguration.deploymentCircuitBreaker.rollback) | .taskDefinition')
-aws ecs describe-task-definition --task-definition "$previous" --query taskDefinition --output json > "$work_dir/current.json"
+active=$(service_state | jq -er '.services[0] | select(.deploymentConfiguration.deploymentCircuitBreaker.rollback) | .taskDefinition')
+if [[ "$active" != "$previous" ]]; then
+  echo 'The live ECS revision changed during the build. Rerun the deployment from main.' >&2
+  exit 1
+fi
 jq --arg backend "$backend" --arg frontend "$frontend" --arg bedrock "$bedrock" --arg sha "$SOURCE_SHA" \
   -f deploy/ecs/task-definition.jq "$work_dir/current.json" > "$work_dir/next.json"
 next=$(aws ecs register-task-definition --cli-input-json "file://$work_dir/next.json" \

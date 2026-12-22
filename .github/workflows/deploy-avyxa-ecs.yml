@@ -10,6 +10,11 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      allow_schema_changes:
+        description: Allow database schema changes during a maintenance window
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,6 +72,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       SOURCE_SHA: ${{ needs.check.outputs.sha }}
+      ALLOW_SCHEMA_CHANGES: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_schema_changes }}
       AWS_REGION: us-east-2
       ECS_CLUSTER: ava-bridge-dev
       ECS_SERVICE: auto-ontology-dev
