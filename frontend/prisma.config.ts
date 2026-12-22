@@ -13,7 +13,13 @@ const host = process.env.POSTGRES_HOST ?? 'localhost';
 const port = process.env.POSTGRES_PORT ?? '5432';
 const database = process.env.POSTGRES_DATABASE ?? 'auto_ontology';
 const sslMode = process.env.POSTGRES_SSL_MODE;
-const sslQuery = sslMode ? `&sslmode=${encodeURIComponent(sslMode)}` : '';
+// Prisma's schema engine expresses verify-full as required TLS with strict certificate checks.
+const sslQuery =
+	sslMode === 'verify-full'
+		? '&sslmode=require&sslaccept=strict'
+		: sslMode
+			? `&sslmode=${encodeURIComponent(sslMode)}`
+			: '';
 
 export default defineConfig({
 	schema: 'prisma/schema.prisma',

@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: Copyright (c) 2026, NVIDIA CORPORATION & AFFILIATES.
+# All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+name: Deploy Auto-Ontology to AVA ECS
+
+on:
+  workflow_run:
+    workflows: [Auto Ontology CI, Client CI, MCP CI, OpenAPI CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: >-
+      github.repository == 'cveeraiy/auto-ontology' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.ci.outputs.sha }}
+    steps:
+      - name: Check CI for the current main commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$SOURCE_SHA" != "$main_sha" ]]; then
+            echo 'A newer main commit is available.'
+            exit 0
+          fi
+          for workflow in ci-python.yml ci-client.yml ci-mcp.yml ci-openapi.yml; do
+            conclusion=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
+              -f branch=main -f event=push -f head_sha="$SOURCE_SHA" -F per_page=1 \
+              --jq '.workflow_runs[0].conclusion // "pending"')
+            if [[ "$conclusion" != success ]]; then
+              echo "$workflow is $conclusion for $SOURCE_SHA. All four checks must pass."
+              exit 0
+            fi
+          done
+          echo "sha=$SOURCE_SHA" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.sha != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: avyxa-ecs
+      url: https://apps.avyxa.com/ava/ontology/
+    concurrency:
+      group: auto-ontology-avyxa-ecs
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: ${{ needs.check.outputs.sha }}
+      AWS_REGION: us-east-2
+      ECS_CLUSTER: ava-bridge-dev
+      ECS_SERVICE: auto-ontology-dev
+      ECR_REPOSITORY: auto-ontology-dev
+      APP_URL: https://apps.avyxa.com/ava/ontology
+    steps:
+      - name: Free disk space for the container builds
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+      - name: Check out the tested commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          aws-region: ${{ env.AWS_REGION }}
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: auto-ontology-${{ github.run_id }}
+          role-duration-seconds: 3600
+      - name: Build, publish and roll out the ECS task
+        run: bash deploy/ecs/deploy.sh
