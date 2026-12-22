@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { useState, type Ref } from 'react';
 import { Icon, IconName } from '@/common/icons';
 import { InputsSearch } from '@/common/InputsSearch';
@@ -210,7 +211,7 @@ export const TagPicker = ({
 								{/* Plain <img>s: static, fixed-size design illustrations. */}
 								{/* eslint-disable-next-line @next/next/no-img-element */}
 								<img
-									src="/empty-state/tags-light.svg"
+									src={appPath('/empty-state/tags-light.svg')}
 									alt=""
 									aria-hidden
 									width={135}
@@ -219,7 +220,7 @@ export const TagPicker = ({
 								/>
 								{/* eslint-disable-next-line @next/next/no-img-element */}
 								<img
-									src="/empty-state/tags-dark.svg"
+									src={appPath('/empty-state/tags-dark.svg')}
 									alt=""
 									aria-hidden
 									width={135}

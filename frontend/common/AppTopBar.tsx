@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { useRef, useState } from 'react';
 import { Breadcrumbs } from '@/common/Breadcrumbs';
 import { GlobalSearch } from '@/common/GlobalSearch';
@@ -48,7 +49,7 @@ export const AppTopBar = ({ version }: { version?: string }) => {
 				>
 					{/* Plain <img>: a static, fixed-size logo that needs no optimization. */}
 					{/* eslint-disable-next-line @next/next/no-img-element */}
-					<img src="/header/nvidia-eye.svg" alt="" width={32} height={21} />
+					<img src={appPath('/header/nvidia-eye.svg')} alt="" width={32} height={21} />
 				</button>
 				<Breadcrumbs items={items} />
 			</div>

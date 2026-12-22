@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { Dropdown, TextInput, Textarea } from '@/common/Input';
 import { InputsSearch } from '@/common/InputsSearch';
 import { SortMenu } from '@/common/SortMenu';
@@ -354,7 +355,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 					className="flex w-full flex-1 flex-col items-center justify-center gap-4 text-center"
 				>
 					<Image
-						src="/empty-state/zones-light.svg"
+						src={appPath('/empty-state/zones-light.svg')}
 						alt=""
 						width={684}
 						height={291}
@@ -362,7 +363,7 @@ export const GroupsSection = ({ users, usersLoading, refreshToken }: GroupsSecti
 						className="block h-auto w-full max-w-[684px] dark:hidden"
 					/>
 					<Image
-						src="/empty-state/zones-dark.svg"
+						src={appPath('/empty-state/zones-dark.svg')}
 						alt=""
 						width={684}
 						height={291}

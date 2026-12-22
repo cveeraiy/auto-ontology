@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { TextInput } from '@/common/Input';
 import { Radio } from '@/common/Radio';
 import { StickyPageHeader } from '@/common/StickyPageHeader';
@@ -299,7 +300,7 @@ export default function RulesSettingsPage() {
 									className="flex w-full flex-1 flex-col items-center justify-center gap-4 text-center"
 								>
 									<Image
-										src="/empty-state/rules-light.svg"
+										src={appPath('/empty-state/rules-light.svg')}
 										alt=""
 										width={900}
 										height={370}
@@ -307,7 +308,7 @@ export default function RulesSettingsPage() {
 										className="block h-auto w-full max-w-[640px] dark:hidden"
 									/>
 									<Image
-										src="/empty-state/rules-dark.svg"
+										src={appPath('/empty-state/rules-dark.svg')}
 										alt=""
 										width={900}
 										height={370}

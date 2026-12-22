@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
 import { Icon, IconName } from '@/common/icons';
 import { CertificationStatus } from '@/enums/certification';
 import { Hint } from '@/common/Hint';
@@ -50,7 +51,7 @@ export const CertificationFileIcon = ({
 	return (
 		<>
 			<img
-				src={`/certification/${file}.svg`}
+				src={appPath(`/certification/${file}.svg`)}
 				alt=""
 				aria-hidden
 				width={24}
@@ -58,7 +59,7 @@ export const CertificationFileIcon = ({
 				className={`h-6 w-6 shrink-0 dark:hidden ${className}`}
 			/>
 			<img
-				src={`/certification/${file}-dark.svg`}
+				src={appPath(`/certification/${file}-dark.svg`)}
 				alt=""
 				aria-hidden
 				width={24}
