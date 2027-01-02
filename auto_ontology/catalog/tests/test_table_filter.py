@@ -125,6 +125,33 @@ def test_filtering_does_not_trip_the_column_coverage_guard() -> None:
     assert list(out_tables["table_name"]) == ["keep"]
 
 
+def test_qualified_allowlist_keeps_only_the_requested_schema_and_table() -> None:
+    tables = [
+        {"table_schema": "contracting", "table_name": "affiliations"},
+        {"table_schema": "internal", "table_name": "affiliations"},
+        {"table_schema": "internal", "table_name": "organizations"},
+    ]
+    columns = [{**table, "column_name": "id"} for table in tables]
+    connector = _connector(
+        tables,
+        columns,
+        table_filter=from_connection(
+            {
+                "table_allow_regex": r"\A(?:affiliations|organizations)\Z",
+                "table_allow_qualified_regex": (
+                    r"\A(?:contracting\.affiliations|internal\.organizations)\Z"
+                ),
+                "table_deny_regex": r"\Aorganizations\Z",
+            }
+        ),
+    )
+
+    out_tables, out_columns, *_ = create_dataframe(connector)
+
+    assert out_tables.to_dict("records") == tables[:1]
+    assert out_columns.to_dict("records") == columns[:1]
+
+
 def test_get_connectors_passes_the_filter_to_every_connector(monkeypatch) -> None:
     """The stored pattern has to reach the connectors ingestion actually uses.
 

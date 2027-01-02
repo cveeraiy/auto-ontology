@@ -9,7 +9,7 @@ metadata but cannot actually be read — a Distributed table whose shard-local
 table has drifted, a Kafka-engine queue, a staging table nobody should query.
 Metadata succeeds on all of them, so they land in the catalog, retrieval offers
 them, and every generated query against them fails. Naming them is the only
-thing the operator can do; these two patterns are how.
+thing the operator can do; these patterns are how.
 
 Applied in :func:`auto_ontology.catalog.extract.create_dataframe`, which is the
 one place every connector's relations pass through, so filtering is uniform
@@ -21,11 +21,13 @@ Semantics, kept deliberately small:
     Drop any relation whose name matches.
 ``table_allow_regex``
     When set, keep *only* relations whose name matches.
+``table_allow_qualified_regex``
+    When set, also require a match against ``schema.table``.
 Deny wins
     A relation matching both is dropped. The narrower rule is the safer one,
     and it makes "allow this family, minus these two" expressible.
 
-Matching is :func:`re.search` against the **unqualified** relation name, so
+Unqualified patterns use :func:`re.search` against the relation name, so
 ``_stage`` matches ``pg_perfbot_flat_all_stage`` without anchors — grep-like,
 which is what an operator typing a pattern into a form expects. Anchor with
 ``^``/``$`` for exact matches. Matching is case-sensitive, because the engines
@@ -46,9 +48,10 @@ logger = logging.getLogger(__name__)
 
 ALLOW_KEY = "table_allow_regex"
 DENY_KEY = "table_deny_regex"
+QUALIFIED_ALLOW_KEY = "table_allow_qualified_regex"
 
 #: Connection keys this module reads, for callers that persist or forward them.
-FILTER_KEYS = (ALLOW_KEY, DENY_KEY)
+FILTER_KEYS = (ALLOW_KEY, DENY_KEY, QUALIFIED_ALLOW_KEY)
 
 
 class InvalidTableFilterError(ValueError):
@@ -76,25 +79,32 @@ def compile_pattern(raw: Any, *, field: str) -> "re.Pattern[str] | None":
 
 @dataclass(frozen=True)
 class TableFilter:
-    """An allow/deny pair applied to unqualified relation names."""
+    """Allow and deny patterns applied to relation names."""
 
     allow: "re.Pattern[str] | None" = None
     deny: "re.Pattern[str] | None" = None
+    qualified_allow: "re.Pattern[str] | None" = None
 
     @property
     def active(self) -> bool:
         """Whether this filter would exclude anything at all."""
-        return self.allow is not None or self.deny is not None
+        return any(
+            pattern is not None
+            for pattern in (self.allow, self.deny, self.qualified_allow)
+        )
 
-    def keep(self, table_name: str) -> bool:
+    def keep(self, table_name: str, schema_name: str = "") -> bool:
         """Whether *table_name* survives the filter."""
         if not table_name:
-            return True
+            return self.qualified_allow is None
         if self.deny is not None and self.deny.search(table_name):
             return False
         if self.allow is not None and not self.allow.search(table_name):
             return False
-        return True
+        return self.qualified_allow is None or (
+            bool(schema_name)
+            and self.qualified_allow.search(f"{schema_name}.{table_name}") is not None
+        )
 
     def describe(self) -> str:
         """Short human-readable form, for log lines."""
@@ -103,6 +113,8 @@ class TableFilter:
             parts.append(f"allow={self.allow.pattern!r}")
         if self.deny is not None:
             parts.append(f"deny={self.deny.pattern!r}")
+        if self.qualified_allow is not None:
+            parts.append(f"qualified allow={self.qualified_allow.pattern!r}")
         return ", ".join(parts) or "inactive"
 
 
@@ -117,6 +129,10 @@ def from_connection(connection: dict[str, Any] | None) -> TableFilter:
     return TableFilter(
         allow=compile_pattern(connection.get(ALLOW_KEY), field="Table allowlist"),
         deny=compile_pattern(connection.get(DENY_KEY), field="Table denylist"),
+        qualified_allow=compile_pattern(
+            connection.get(QUALIFIED_ALLOW_KEY),
+            field="Schema-qualified table allowlist",
+        ),
     )
 
 
@@ -134,9 +150,19 @@ def filter_frame(
         return frame
     if "table_name" not in frame.columns:
         return frame
-    keep = frame["table_name"].map(
-        lambda name: table_filter.keep("" if name is None else str(name))
-    )
+    if table_filter.qualified_allow is None:
+        keep = frame["table_name"].map(
+            lambda name: table_filter.keep("" if name is None else str(name))
+        )
+        return frame[keep]
+    if "table_schema" not in frame.columns:
+        return frame.iloc[:0]
+    names = frame["table_name"].fillna("").astype(str)
+    schemas = frame["table_schema"].fillna("").astype(str)
+    keep = [
+        table_filter.keep(name, schema)
+        for name, schema in zip(names, schemas, strict=True)
+    ]
     return frame[keep]
 
 
