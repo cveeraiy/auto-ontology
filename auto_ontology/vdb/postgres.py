@@ -56,21 +56,25 @@ _MAX_EMBED_DIMENSIONS = 4000
 
 
 def _embed_dimensions() -> int:
-    """The ``EMBED_DIMENSIONS`` env var as an int, or the default.
+    """Read the vector width, falling back to the fork's legacy env var.
 
     Set it when ``EMBED_MODEL`` emits another size (bge-m3 emits 1024). A
     mismatch fails every insert with a pgvector dimension error, and a column
     wider than the HNSW index can hold would make every search a sequential
     scan, so a bad value raises here instead of later.
     """
-    raw = os.environ.get("EMBED_DIMENSIONS", "").strip()
+    setting = "EMBED_DIMENSIONS"
+    raw = os.environ.get(setting, "").strip()
+    if not raw:
+        setting = "EMBED_VECTOR_SIZE"
+        raw = os.environ.get(setting, "").strip()
     if not raw:
         return _DEFAULT_EMBED_DIMENSIONS
     if not (raw.isascii() and raw.isdigit()) or not (
         1 <= int(raw) <= _MAX_EMBED_DIMENSIONS
     ):
         raise ValueError(
-            f"EMBED_DIMENSIONS must be a whole number from 1 to "
+            f"{setting} must be a whole number from 1 to "
             f"{_MAX_EMBED_DIMENSIONS} (the widest an HNSW index over halfvec "
             f"holds), got {raw!r}"
         )

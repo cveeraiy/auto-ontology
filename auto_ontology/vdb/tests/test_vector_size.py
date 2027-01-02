@@ -23,12 +23,21 @@ _DSN = "postgresql://user:pass@localhost:5432/db"
 
 def test_defaults_to_2048_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("EMBED_DIMENSIONS", raising=False)
+    monkeypatch.delenv("EMBED_VECTOR_SIZE", raising=False)
 
     assert PostgresVDB(connection_string=_DSN).vector_size == 2048
 
 
 def test_reads_embed_dimensions(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("EMBED_DIMENSIONS", "1024")
+    monkeypatch.setenv("EMBED_VECTOR_SIZE", "768")
+
+    assert PostgresVDB(connection_string=_DSN).vector_size == 1024
+
+
+def test_reads_legacy_embed_vector_size(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EMBED_DIMENSIONS", raising=False)
+    monkeypatch.setenv("EMBED_VECTOR_SIZE", "1024")
 
     assert PostgresVDB(connection_string=_DSN).vector_size == 1024
 
