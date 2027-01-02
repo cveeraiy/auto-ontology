@@ -12,9 +12,9 @@ service_state() {
 work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT
 
-main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-if [[ "$SOURCE_SHA" != "$main_sha" ]]; then
-  echo 'A newer main commit is available.'
+dev_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq '.object.sha')
+if [[ "$SOURCE_SHA" != "$dev_sha" ]]; then
+  echo 'A newer dev commit is available.'
   exit 0
 fi
 
@@ -34,7 +34,7 @@ if [[ "$ALLOW_SCHEMA_CHANGES" != true ]]; then
   }
   git fetch --no-tags --depth=1 origin "$deployed_sha"
   if ! git diff --quiet "$deployed_sha" "$SOURCE_SHA" -- alembic/versions frontend/prisma/schema.prisma frontend/prisma/migrations; then
-    echo 'Database schema changed. Run the deployment from main with allow_schema_changes during a maintenance window.' >&2
+    echo 'Database schema changed. Run the deployment from dev with allow_schema_changes during a maintenance window.' >&2
     exit 1
   fi
 fi
@@ -64,16 +64,16 @@ frontend=$(build_image frontend frontend "$work_dir/Dockerfile.frontend" \
   --build-arg PYTHON_API_URL=http://127.0.0.1:3001)
 bedrock=$(build_image bedrock deploy/bedrock-adapter deploy/bedrock-adapter/Dockerfile)
 
-main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-if [[ "$SOURCE_SHA" != "$main_sha" ]]; then
-  echo 'A newer main commit is available. Leaving the service on its current revision.'
+dev_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq '.object.sha')
+if [[ "$SOURCE_SHA" != "$dev_sha" ]]; then
+  echo 'A newer dev commit is available. Leaving the service on its current revision.'
   exit 0
 fi
 
 # Clone the active revision so its networking, environment and secret references carry forward.
 active=$(service_state | jq -er '.services[0] | select(.deploymentConfiguration.deploymentCircuitBreaker.rollback) | .taskDefinition')
 if [[ "$active" != "$previous" ]]; then
-  echo 'The live ECS revision changed during the build. Rerun the deployment from main.' >&2
+  echo 'The live ECS revision changed during the build. Rerun the deployment from dev.' >&2
   exit 1
 fi
 jq --arg backend "$backend" --arg frontend "$frontend" --arg bedrock "$bedrock" --arg sha "$SOURCE_SHA" \

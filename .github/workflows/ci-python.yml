@@ -6,9 +6,9 @@ name: Auto Ontology CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
     paths:
       # Not just `auto_ontology/**`: the fixtures, the migrations and the lockfile all
       # change what the suite does, and a green run that skipped them because

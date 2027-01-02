@@ -10,9 +10,9 @@ name: MCP CI
 # seconds.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
     paths:
       - 'mcp/**'
       - '.github/workflows/ci-mcp.yml'

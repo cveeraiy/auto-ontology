@@ -8,7 +8,7 @@ on:
   workflow_run:
     workflows: [Auto Ontology CI, Client CI, MCP CI, OpenAPI CI]
     types: [completed]
-    branches: [main]
+    branches: [dev]
   workflow_dispatch:
     inputs:
       allow_schema_changes:
@@ -22,9 +22,10 @@ permissions:
 jobs:
   check:
     if: >-
-      github.repository == 'cveeraiy/auto-ontology' && github.ref == 'refs/heads/main' &&
+      github.repository == 'cveeraiy/auto-ontology' && github.ref == 'refs/heads/dev' &&
       (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'dev' &&
+      github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
     permissions:
@@ -33,21 +34,21 @@ jobs:
     outputs:
       sha: ${{ steps.ci.outputs.sha }}
     steps:
-      - name: Check CI for the current main commit
+      - name: Check CI for the current dev commit
         id: ci
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
-          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [[ "$SOURCE_SHA" != "$main_sha" ]]; then
-            echo 'A newer main commit is available.'
+          dev_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dev" --jq '.object.sha')
+          if [[ "$SOURCE_SHA" != "$dev_sha" ]]; then
+            echo 'A newer dev commit is available.'
             exit 0
           fi
           for workflow in ci-python.yml ci-client.yml ci-mcp.yml ci-openapi.yml; do
             conclusion=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" \
-              -f branch=main -f event=push -f head_sha="$SOURCE_SHA" -F per_page=1 \
+              -f branch=dev -f event=push -f head_sha="$SOURCE_SHA" -F per_page=1 \
               --jq '.workflow_runs[0].conclusion // "pending"')
             if [[ "$conclusion" != success ]]; then
               echo "$workflow is $conclusion for $SOURCE_SHA. All four checks must pass."

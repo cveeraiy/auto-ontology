@@ -6,9 +6,9 @@ name: OpenAPI CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
     paths:
       - 'frontend/app/api/**'
       - 'frontend/scripts/generate-openapi.ts'
