@@ -5,7 +5,9 @@
 import { appPath } from '@/lib/appPath';
 import type { FeatureFlagKey } from '@/lib/featureFlags';
 import { requests } from './requests';
-import type { ResponseWithError } from './types';
+import type { ApiResponse, ResponseWithError } from './types';
+import type { SupplementEnrichment } from '@/types/supplements';
+import type { SupplementNote } from '@/types/terms';
 
 export type Prompt = {
 	id: string;
@@ -66,6 +68,29 @@ export const acronymsApi = {
 		}),
 
 	delete: (id: string) => fetch(appPath(`/api/acronyms/${id}`), { method: 'DELETE' }),
+};
+
+export const supplementsApi = {
+	getEnrichments: (): Promise<ApiResponse<SupplementEnrichment[]>> =>
+		requests.get('supplements/enrichments'),
+
+	/** The notes on one catalog table (its own and its columns') or one column. */
+	getNotes: (
+		on: { tableId: string } | { columnId: string },
+	): Promise<ApiResponse<SupplementNote[]>> =>
+		requests.get(
+			'supplements/notes',
+			'tableId' in on ? { table_id: on.tableId } : { column_id: on.columnId },
+		),
+
+	/** Removes the note from the page of *pageId*, the node that page shows; it stays on its others. */
+	removeNote: (
+		id: string,
+		pageId: string,
+	): Promise<ResponseWithError<{ data: { id: string } }>> =>
+		requests.delete(
+			`supplements/notes/${encodeURIComponent(id)}?page_id=${encodeURIComponent(pageId)}`,
+		),
 };
 
 export const semanticCompilationApi = {
