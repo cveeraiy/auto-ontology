@@ -77,6 +77,7 @@ export const ChatView = () => {
 	const focusId = rawFocus != null && rawFocus.trim() !== '' ? rawFocus.trim() : null;
 
 	const [activeConvId, setActiveConvId] = useState<string | null>(focusId);
+	const [sendError, setSendError] = useState<string | null>(null);
 	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const [historyCollapsed, setHistoryCollapsed] = useState(false);
 	const [detailsOpen, setDetailsOpen] = useState(true);
@@ -317,6 +318,7 @@ export const ChatView = () => {
 	// an earlier session neither blocks the new session's first send nor switches the view.
 	const chatSessionRef = useRef(0);
 	const handleNewChat = useCallback(async () => {
+		setSendError(null);
 		chatSessionRef.current += 1;
 		// Clearing `loadedFocusRef` below would let the focus effect skip its own bump, so a load
 		// still pending for the conversation being left must be dropped here.
@@ -347,6 +349,7 @@ export const ChatView = () => {
 
 	const handleSelectConversation = useCallback(
 		async (id: string) => {
+			setSendError(null);
 			if (id === activeConvId) {
 				setSidebarOpen(false);
 				updateFocusInUrl(id);
@@ -490,6 +493,7 @@ export const ChatView = () => {
 	const creatingSessionRef = useRef<number | null>(null);
 	const handleSend = useCallback(
 		async (text: string): Promise<boolean> => {
+			setSendError(null);
 			let convId = activeConvId;
 			if (!convId) {
 				const session = chatSessionRef.current;
@@ -509,7 +513,19 @@ export const ChatView = () => {
 					setActiveConvId(convId);
 					updateFocusInUrl(convId);
 					refreshConversations();
-				} catch {
+				} catch (error) {
+					if (chatSessionRef.current !== session || activeConvIdRef.current) return false;
+					const status =
+						error instanceof Error
+							? /^API ([45]\d{2}):/.exec(error.message)?.[1]
+							: undefined;
+					setSendError(
+						status === '401'
+							? 'Your session has expired. Sign in again to start a conversation.'
+							: status === '403'
+								? 'Your account does not have permission to start a conversation.'
+								: `Could not start a conversation${status ? ` (HTTP ${status})` : ''}. Please try again.`,
+					);
 					return false;
 				} finally {
 					if (creatingSessionRef.current === session) creatingSessionRef.current = null;
@@ -558,6 +574,11 @@ export const ChatView = () => {
 	// The open chat counts as working too while its own answer is being written.
 	const sidebarRunningIds =
 		isLoading && activeConvId ? new Set([...runningIds, activeConvId]) : runningIds;
+	const sendErrorAlert = sendError && (
+		<p role="alert" className="mx-4 mb-2 text-sm text-red-700 dark:text-red-300">
+			{sendError}
+		</p>
+	);
 
 	return (
 		<div className="flex h-full bg-surface-default dark:bg-surface-system">
@@ -731,6 +752,7 @@ export const ChatView = () => {
 									}}
 									emptyInput={
 										<div className="flex flex-col gap-8">
+											{sendErrorAlert}
 											<ChatInput
 												variant="hero"
 												onSend={handleInputSend}
@@ -745,14 +767,17 @@ export const ChatView = () => {
 								/>
 
 								{!isEmptyState && (
-									<ChatInput
-										onSend={handleInputSend}
-										draft={refusedDraft}
-										onDraftUsed={() => setRefusedDraft(null)}
-										onStop={stopGeneration}
-										isLoading={isLoading}
-										placeholder="Ask a follow-up about this…"
-									/>
+									<>
+										{sendErrorAlert}
+										<ChatInput
+											onSend={handleInputSend}
+											draft={refusedDraft}
+											onDraftUsed={() => setRefusedDraft(null)}
+											onStop={stopGeneration}
+											isLoading={isLoading}
+											placeholder="Ask a follow-up about this…"
+										/>
+									</>
 								)}
 							</>
 						)}
