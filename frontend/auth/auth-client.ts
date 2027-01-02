@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
 import { createAuthClient } from 'better-auth/react';
 import { adminClient, inferAdditionalFields } from 'better-auth/client/plugins';
 import type { auth } from '@/auth/auth';
@@ -10,6 +11,7 @@ import { oauthProviderClient } from '@better-auth/oauth-provider/client';
 import { ac, roles } from '@/auth/auth-access';
 
 export const authClient = createAuthClient({
+	basePath: appPath('/api/auth'),
 	plugins: [
 		adminClient({ ac, roles }),
 		ssoClient(),

@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appBasePath } from '@/lib/appPath';
 import { NextResponse } from 'next/server';
 import { withPermission } from '@/auth/with-auth';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/lib/invitations';
 
 const publicAppUrl = (request: Request): string =>
-	process.env.APP_URL?.replace(/\/+$/, '') || new URL(request.url).origin;
+	`${process.env.APP_URL?.replace(/\/+$/, '') || new URL(request.url).origin}${appBasePath}`;
 
 // Password reset for an existing user: mint an invite bound to that account.
 // The user row stays; redeeming the link updates the credential password.

@@ -2,6 +2,8 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
+
 /**
  * The top bar's icons, as the design ships them: one file per color scheme,
  * with the colors baked in. Both are rendered and CSS shows the one that
@@ -15,14 +17,14 @@ export type HeaderIconName = 'arrows' | 'search' | 'search-hover';
 export const HeaderIcon = ({ name }: { name: HeaderIconName }) => (
 	<>
 		<img
-			src={`/header/${name}-light.svg`}
+			src={appPath(`/header/${name}-light.svg`)}
 			alt=""
 			width={24}
 			height={24}
 			className="block size-6 shrink-0 dark:hidden"
 		/>
 		<img
-			src={`/header/${name}-dark.svg`}
+			src={appPath(`/header/${name}-dark.svg`)}
 			alt=""
 			width={24}
 			height={24}

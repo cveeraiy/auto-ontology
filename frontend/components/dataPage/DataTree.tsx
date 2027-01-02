@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -167,13 +168,13 @@ function pillClassName(selected: boolean) {
 }
 
 // The design library's icons, painted through a mask in the text color so they
-// follow the pill's state. Spelled out in full so Tailwind finds each class.
+// follow the pill's state.
 const MASK_BASE = 'block size-6 shrink-0 bg-current [mask-position:center] [mask-repeat:no-repeat]';
 const TREE_ICON_MASK: Partial<Record<IconName, string>> = {
-	[IconName.Database]: '[mask-image:url(/side-panel/database.svg)]',
-	[IconName.Schema]: '[mask-image:url(/side-panel/schema.svg)]',
-	[IconName.Table]: '[mask-image:url(/side-panel/table.svg)]',
-	[IconName.Column]: '[mask-image:url(/side-panel/column.svg)]',
+	[IconName.Database]: '/side-panel/database.svg',
+	[IconName.Schema]: '/side-panel/schema.svg',
+	[IconName.Table]: '/side-panel/table.svg',
+	[IconName.Column]: '/side-panel/column.svg',
 };
 
 const TreeIcon = ({ icon, title }: { icon: IconName; title?: string }) => {
@@ -183,7 +184,11 @@ const TreeIcon = ({ icon, title }: { icon: IconName; title?: string }) => {
 	return (
 		<Hint text={title ?? ''}>
 			{mask ? (
-				<span className={`${MASK_BASE} ${mask}`} aria-hidden />
+				<span
+					className={MASK_BASE}
+					style={{ maskImage: `url(${appPath(mask)})` }}
+					aria-hidden
+				/>
 			) : (
 				<span className="flex size-6 shrink-0 items-center justify-center" aria-hidden>
 					<Icon name={icon} className="size-6" />
@@ -205,14 +210,14 @@ const TreeSkeletonRow = ({ depth }: { depth: number }) => {
 			<span className="flex w-44 min-w-0 animate-pulse items-center gap-1 py-1 pr-1 pl-px">
 				{/* eslint-disable @next/next/no-img-element -- static design placeholder, one file per color scheme */}
 				<img
-					src="/side-panel/skeleton-dot-light.svg"
+					src={appPath('/side-panel/skeleton-dot-light.svg')}
 					alt=""
 					width={22}
 					height={22}
 					className="block size-[22px] shrink-0 dark:hidden"
 				/>
 				<img
-					src="/side-panel/skeleton-dot-dark.svg"
+					src={appPath('/side-panel/skeleton-dot-dark.svg')}
 					alt=""
 					width={22}
 					height={22}
@@ -267,7 +272,10 @@ const Row = ({
 		>
 			<span
 				aria-hidden
-				className={`${MASK_BASE} ${open ? '[mask-image:url(/side-panel/arrow-down.svg)]' : '[mask-image:url(/side-panel/arrow-right.svg)]'}`}
+				className={MASK_BASE}
+				style={{
+					maskImage: `url(${appPath(open ? '/side-panel/arrow-down.svg' : '/side-panel/arrow-right.svg')})`,
+				}}
 			/>
 		</button>
 	) : (

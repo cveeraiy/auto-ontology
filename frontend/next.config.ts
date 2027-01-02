@@ -14,6 +14,10 @@ dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 // (see auth/proxy-backend.ts + withPermission). Rewrites bypass route handlers,
 // so they can't be access-controlled — hence the move.
 const nextConfig: NextConfig = {
+	basePath: process.env.NEXT_PUBLIC_APP_BASE_PATH || undefined,
+	experimental: process.env.NEXT_BUILD_CPUS
+		? { cpus: Number(process.env.NEXT_BUILD_CPUS) }
+		: undefined,
 	output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
 	outputFileTracingRoot: path.resolve(__dirname, '..'),
 	transpilePackages: ['@nvidia/foundations-react-core'],

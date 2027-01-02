@@ -13,6 +13,7 @@
 // authorization boundary, so the backend's own `zone_ids` default (unscoped)
 // is what every proxied call gets.
 
+import { internalPath } from '@/lib/appPath';
 import { buildInternalIdentityHeaders } from '@/lib/internalIdentity';
 import { buildGatewayHeaders } from '@/lib/server/gatewayAuth';
 
@@ -51,7 +52,7 @@ export async function proxyToBackend(
 	{ userId, streamBody = false }: { userId?: string; streamBody?: boolean } = {},
 ): Promise<Response> {
 	const incoming = new URL(req.url);
-	const target = `${PYTHON_API_URL}${incoming.pathname}${incoming.search}`;
+	const target = `${PYTHON_API_URL}${internalPath(incoming.pathname)}${incoming.search}`;
 
 	// The gateway token goes on every call, with or without a user: the backend
 	// refuses anything that lacks it.

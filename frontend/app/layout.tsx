@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { TooltipProvider } from '@nvidia/foundations-react-core';
@@ -42,7 +43,7 @@ export const metadata: Metadata = {
 	},
 	description: 'NVIDIA Auto Ontology',
 	icons: {
-		icon: '/favicon.svg',
+		icon: appPath('/favicon.svg'),
 	},
 };
 

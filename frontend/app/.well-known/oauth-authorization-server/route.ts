@@ -14,4 +14,6 @@ import { auth } from '@/auth/auth';
 // redirected to /login, so discovery fails before it starts. `/.well-known` is
 // exempted from that gate in proxy.ts; the document is public by design and
 // contains no secrets.
+export const dynamic = 'force-dynamic';
+
 export const GET = oauthProviderAuthServerMetadata(auth);

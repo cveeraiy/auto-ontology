@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath, internalPath } from '@/lib/appPath';
 import { NextResponse } from 'next/server';
 import { toNextJsHandler } from 'better-auth/next-js';
 import { auth } from '@/auth/auth';
@@ -26,7 +27,7 @@ const API_KEY_PREFIX = '/api/auth/api-key';
 const blockPluginApiKeyRoutes =
 	(handler: (req: Request) => Promise<Response>) =>
 	async (req: Request): Promise<Response> => {
-		if (new URL(req.url).pathname.startsWith(API_KEY_PREFIX)) {
+		if (internalPath(new URL(req.url).pathname).startsWith(API_KEY_PREFIX)) {
 			return NextResponse.json({ error: 'Not found' }, { status: 404 });
 		}
 		return handler(req);
@@ -39,6 +40,14 @@ const blockPluginApiKeyRoutes =
 const rewriteMcpClientRedirect =
 	(handler: (req: Request) => Promise<Response>) =>
 	async (req: Request): Promise<Response> => {
+		// Next removes the deployment prefix before dispatching app routes.
+		// Better Auth matches routes against its public API base path.
+		const url = new URL(req.url);
+		const publicPath = appPath(internalPath(url.pathname));
+		if (url.pathname !== publicPath) {
+			url.pathname = publicPath;
+			req = new Request(url, req);
+		}
 		const response = await handler(req);
 		if (response.status < 300 || response.status >= 400) return response;
 		const location = response.headers.get('location');

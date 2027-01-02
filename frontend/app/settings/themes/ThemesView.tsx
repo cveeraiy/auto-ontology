@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { StickyPageHeader } from '@/common/StickyPageHeader';
 import { Text } from '@/common/Text';
 import { TextVariant } from '@/enums/text';
@@ -28,14 +29,14 @@ const NAV_ICONS = [
 const NavIcon = ({ name }: { name: (typeof NAV_ICONS)[number] }) => (
 	<>
 		<img
-			src={`/nav/${name}-default.svg`}
+			src={appPath(`/nav/${name}-default.svg`)}
 			alt=""
 			width={36}
 			height={36}
 			className="block size-9 shrink-0 dark:hidden"
 		/>
 		<img
-			src={`/nav/dark/${name}-default.svg`}
+			src={appPath(`/nav/dark/${name}-default.svg`)}
 			alt=""
 			width={36}
 			height={36}

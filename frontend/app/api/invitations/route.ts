@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appBasePath } from '@/lib/appPath';
 import { NextResponse } from 'next/server';
 import { withPermission } from '@/auth/with-auth';
 import {
@@ -12,7 +13,7 @@ import {
 } from '@/lib/invitations';
 
 const publicAppUrl = (request: Request): string =>
-	process.env.APP_URL?.replace(/\/+$/, '') || new URL(request.url).origin;
+	`${process.env.APP_URL?.replace(/\/+$/, '') || new URL(request.url).origin}${appBasePath}`;
 
 const isEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 

@@ -4,6 +4,7 @@
 
 'use client';
 
+import { appPath } from '@/lib/appPath';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { signOut, useSession } from '@/auth/auth-client';
@@ -26,18 +27,11 @@ const MODE_OPTIONS: { value: ThemeMode; label: string }[] = [
  * The design ships these as single-color SVGs; painting them as a mask lets
  * one file take the row's text color in both schemes and on hover.
  */
-const ICON_MASKS: Record<MenuIconName, string> = {
-	user: 'mask-[url(/user-menu/user.svg)]',
-	'api-tokens': 'mask-[url(/user-menu/api-tokens.svg)]',
-	theme: 'mask-[url(/user-menu/theme.svg)]',
-	'sign-out': 'mask-[url(/user-menu/sign-out.svg)]',
-	chevron: 'mask-[url(/user-menu/chevron.svg)]',
-};
-
 const MenuIcon = ({ name }: { name: MenuIconName }) => (
 	<span
 		aria-hidden="true"
-		className={`block size-6 shrink-0 bg-current mask-contain mask-no-repeat ${ICON_MASKS[name]}`}
+		className="block size-6 shrink-0 bg-current mask-contain mask-no-repeat"
+		style={{ maskImage: `url(${appPath(`/user-menu/${name}.svg`)})` }}
 	/>
 );
 
@@ -75,7 +69,7 @@ export const UserMenu = ({ version }: { version?: string }) => {
 		await signOut();
 		// Hard navigation so the root layout re-runs server-side without a
 		// session and drops the app shell (NavRail / top bar).
-		window.location.href = '/login';
+		window.location.href = appPath('/login');
 	};
 
 	return (

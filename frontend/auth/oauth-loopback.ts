@@ -2,6 +2,7 @@
 // All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { appPath } from '@/lib/appPath';
 // Desktop MCP clients (Cursor, the Python SDK) register a short-lived loopback
 // HTTP listener as the OAuth redirect. Navigating Chrome to that URL is what
 // produces "This site can't be reached": the listener is gone, or bound to a
@@ -56,14 +57,14 @@ export const isMcpClientCallback = (url: URL, requestUrl: string): boolean => {
 
 /** Absolute Auto Ontology `/oauth/handoff` URL that delivers `callback` without leaving Auto Ontology. */
 export const mcpHandoffLocation = (callback: URL, requestUrl: string): string => {
-	const handoff = new URL('/oauth/handoff', process.env.APP_URL || requestUrl);
+	const handoff = new URL(appPath('/oauth/handoff'), process.env.APP_URL || requestUrl);
 	handoff.searchParams.set('url', callback.toString());
 	return handoff.toString();
 };
 
 /** Same-origin path so the browser stays on this Auto Ontology host. */
 export const mcpHandoffPath = (callback: URL): string => {
-	const handoff = new URL('/oauth/handoff', 'http://auto_ontology.invalid');
+	const handoff = new URL(appPath('/oauth/handoff'), 'http://auto_ontology.invalid');
 	handoff.searchParams.set('url', callback.toString());
 	return `${handoff.pathname}${handoff.search}`;
 };
@@ -166,7 +167,7 @@ export const followOAuthRedirect = (redirectUrl: string): void => {
 // instead, so Chrome never paints "This site can't be reached".
 export const resumeAuthorizeFromApp = async (destination: string): Promise<void> => {
 	try {
-		const response = await fetch(destination, {
+		const response = await fetch(appPath(destination), {
 			headers: { Accept: 'application/json' },
 			credentials: 'include',
 			redirect: 'manual',
@@ -189,5 +190,5 @@ export const resumeAuthorizeFromApp = async (destination: string): Promise<void>
 		// Fall through to a real navigation; the authorize 302 rewrite is the
 		// backup so login still completes if this fetch fails.
 	}
-	window.location.assign(destination);
+	window.location.assign(appPath(destination));
 };

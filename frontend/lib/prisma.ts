@@ -13,6 +13,8 @@ function buildConnectionString(): string {
 	const user = process.env.POSTGRES_USER;
 	const password = process.env.POSTGRES_PASSWORD;
 	const database = process.env.POSTGRES_DATABASE;
+	const sslMode = process.env.POSTGRES_SSL_MODE;
+	const sslQuery = sslMode ? `?sslmode=${encodeURIComponent(sslMode)}` : '';
 
 	if (!user || !password || !database) {
 		// `next build` evaluates the module graph (e.g. the Better Auth route)
@@ -29,7 +31,7 @@ function buildConnectionString(): string {
 
 	// Percent-encode the credentials: a password with `@`, `:`, `/` or a space
 	// otherwise splits the URL (the driver reads part of it as the host).
-	return `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${database}`;
+	return `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${database}${sslQuery}`;
 }
 
 function createPrismaClient(): PrismaClient {
